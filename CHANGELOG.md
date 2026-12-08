@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Added
 
 - First version: Ruckus Unleashed and ZoneDirector over the local network, by the AJAX API of the
@@ -22,4 +24,5 @@ the notes of the version's GitHub Release.
 - "Ruckus Wi-Fi" dashboard widget.
 - English, French, German and Spanish texts and documentation.
 
-[Unreleased]: https://github.com/guim31/gladys-ruckus/commits/main
+[Unreleased]: https://github.com/guim31/gladys-ruckus/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-ruckus/releases/tag/v1.0.0
