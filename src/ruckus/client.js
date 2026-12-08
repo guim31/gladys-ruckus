@@ -45,7 +45,16 @@ export function createRuckusClient(
   /** @type {{ loginUrl: URL, base: URL, cookies: Map<string, string>, csrf: string|null } | null} */
   let session = null;
   let loggingIn = null;
+  let closed = false;
   let counter = 0;
+  // Cookies of every answer, like a browser (or aiohttp's cookie jar) keeps them.
+  const jar = new Map();
+  const keep = (answer) => {
+    for (const [name, value] of parseSetCookie(answer.headers['set-cookie'])) {
+      jar.set(name, value);
+    }
+    return answer;
+  };
 
   const updater = (comp) => {
     counter = (counter + 1) % 10000;
@@ -59,7 +68,7 @@ export function createRuckusClient(
     if (!origin) {
       throw notRuckus('invalid address');
     }
-    const first = await send({ url: `${origin}/`, timeoutMs: Math.min(timeoutMs, 5000) });
+    const first = keep(await send({ url: `${origin}/`, timeoutMs: Math.min(timeoutMs, 5000) }));
     if (first.status >= 400 && first.status < 500) {
       // SmartZone and RUCKUS One answer this way: another API.
       throw notRuckus(`HTTP ${first.status}`);
@@ -70,7 +79,7 @@ export function createRuckusClient(
     let loginUrl = new URL(first.headers.location, `${origin}/`);
     if (loginUrl.pathname === '/') {
       // An Unleashed member redirects to the master first.
-      const second = await send({ url: loginUrl, timeoutMs: Math.min(timeoutMs, 5000) });
+      const second = keep(await send({ url: loginUrl, timeoutMs: Math.min(timeoutMs, 5000) }));
       if (!second.headers.location) {
         throw notRuckus(`HTTP ${second.status} without redirection`);
       }
@@ -96,7 +105,7 @@ export function createRuckusClient(
     url.searchParams.set('username', config.username);
     url.searchParams.set('password', config.password);
     url.searchParams.set('ok', 'Log In');
-    const answer = await send({ url, timeoutMs });
+    const answer = keep(await send({ url, headers: { Cookie: cookieHeader(jar) }, timeoutMs }));
     if (answer.status === 200) {
       // The form again: the credentials were refused.
       throw new RuckusApiError('username or password refused', { kind: ERROR_KINDS.AUTH });
@@ -106,15 +115,17 @@ export function createRuckusClient(
         detail: `HTTP ${answer.status}`,
       });
     }
-    const cookies = parseSetCookie(answer.headers['set-cookie']);
+    const cookies = jar;
     let csrf = answer.headers['http_x_csrf_token'] ?? null;
     if (!csrf) {
       // Older firmwares: the token is in a script of the admin pages.
-      const page = await send({
-        url: new URL('_csrfTokenVar.jsp', base),
-        headers: { Cookie: cookieHeader(cookies) },
-        timeoutMs,
-      });
+      const page = keep(
+        await send({
+          url: new URL('_csrfTokenVar.jsp', base),
+          headers: { Cookie: cookieHeader(cookies) },
+          timeoutMs,
+        }),
+      );
       if (page.status === 200) {
         csrf = page.text.match(/=\s*["']?([A-Za-z0-9]+)/)?.[1] ?? null;
       } else if (page.status !== 500) {
@@ -124,15 +135,22 @@ export function createRuckusClient(
     }
     const fresh = { loginUrl, base, cookies, csrf: csrf ? String(csrf) : null };
 
-    // The standby controller of a pair answers but holds no data.
-    const cluster = await post(
-      fresh,
-      '_cmdstat.jsp',
-      '<ajax-request action="getstat" comp="cluster"/>',
-      {
-        allowEmpty: true,
-      },
-    );
+    // The standby controller of a pair answers but holds no data. Like
+    // aioruckus, only a clear standby answer counts: a firmware that answers
+    // this request badly must not block the login.
+    let cluster = null;
+    try {
+      cluster = await post(
+        fresh,
+        '_cmdstat.jsp',
+        '<ajax-request action="getstat" comp="cluster"/>',
+        {
+          allowEmpty: true,
+        },
+      );
+    } catch (err) {
+      if (err.name !== 'RuckusApiError') throw err;
+    }
     const standby = cluster
       ? findAll(cluster, 'xmsg').find((x) => x.attrs['to-state'] === '1')
       : null;
@@ -152,8 +170,22 @@ export function createRuckusClient(
         loggingIn = null;
       });
     }
-    session = await loggingIn;
-    return session;
+    const fresh = await loggingIn;
+    if (closed) {
+      // Closed while logging in: free this session too.
+      logout(fresh);
+      throw new RuckusApiError('client closed', { detail: 'closed' });
+    }
+    session = fresh;
+    return fresh;
+  }
+
+  function logout(current) {
+    const url = new URL(current.loginUrl);
+    url.searchParams.set('logout', '1');
+    return send({ url, headers: { Cookie: cookieHeader(current.cookies) }, timeoutMs: 3000 }).catch(
+      () => {},
+    );
   }
 
   /**
@@ -167,13 +199,15 @@ export function createRuckusClient(
       'X-Requested-With': 'XMLHttpRequest',
     };
     if (current.csrf) headers['X-CSRF-Token'] = current.csrf;
-    const answer = await send({
-      url: new URL(page, current.base),
-      method: 'POST',
-      headers,
-      body: xml,
-      timeoutMs,
-    });
+    const answer = keep(
+      await send({
+        url: new URL(page, current.base),
+        method: 'POST',
+        headers,
+        body: xml,
+        timeoutMs,
+      }),
+    );
     if (answer.status === 302) {
       const err = new RuckusApiError('session refused', { kind: ERROR_KINDS.AUTH });
       err.redirected = true;
@@ -208,14 +242,14 @@ export function createRuckusClient(
       return await post(current, page, xml);
     } catch (err) {
       if (!err.redirected) throw err;
-      session = null;
-      const renewed = await login();
+      // Another call may have renewed the session meanwhile: reuse it.
+      const renewed = session && session !== current ? session : await login();
       try {
         return await post(renewed, page, xml);
       } catch (again) {
         if (again.redirected) {
           // Logged in a moment ago and refused again: a changed password.
-          session = null;
+          if (session === renewed) session = null;
           throw new RuckusApiError('the controller keeps refusing the session', {
             kind: ERROR_KINDS.AUTH,
           });
@@ -255,11 +289,10 @@ export function createRuckusClient(
     async snapshot() {
       const apRoot = await stamgr("<ap LEVEL='1' />");
       const clientRoot = await stamgr("<client LEVEL='1' />");
-      // The web interface's own request. DECRYPT_X also brings the passphrases
-      // in the clear: toWlan() keeps none of them, nothing stores or logs them.
+      // Without DECRYPT_X, the passphrases stay encrypted; toWlan() keeps none.
       const wlanRoot = await ajax(
         '_conf.jsp',
-        `<ajax-request action='getconf' DECRYPT_X='true' updater='${updater('wlansvc-list')}' comp='wlansvc-list'/>`,
+        `<ajax-request action='getconf' updater='${updater('wlansvc-list')}' comp='wlansvc-list'/>`,
       );
       const unique = (items) => [...new Map(items.map((item) => [item.mac, item])).values()];
       return {
@@ -301,16 +334,10 @@ export function createRuckusClient(
 
     /** Log out, best effort: frees the administrator session on the controller. */
     async close() {
+      closed = true;
       const current = session;
       session = null;
-      if (!current) return;
-      const url = new URL(current.loginUrl);
-      url.searchParams.set('logout', '1');
-      await send({
-        url,
-        headers: { Cookie: cookieHeader(current.cookies) },
-        timeoutMs: 3000,
-      }).catch(() => {});
+      if (current) await logout(current);
     },
   };
 }

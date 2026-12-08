@@ -36,4 +36,5 @@ test('types are fixed, values out of range clamped, unknown values replaced', ()
   assert.equal(normalizeConfig({ poll_interval: '7' }).poll_interval, '60');
   assert.equal(normalizeConfig({ away_delay: 'x' }).away_delay, 5);
   assert.equal(normalizeConfig({ away_delay: -3 }).away_delay, 0);
+  assert.equal(normalizeConfig({ away_delay: '' }).away_delay, 5);
 });

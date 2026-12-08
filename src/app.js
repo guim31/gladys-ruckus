@@ -19,6 +19,7 @@ import { isConfigured, normalizeConfig, pollIntervalMs } from './config.js';
 import { createRuckusClient } from './ruckus/client.js';
 import { ERROR_KINDS } from './ruckus/errors.js';
 import {
+  AP,
   CLIENT,
   FEATURE,
   buildDiscoveredDevices,
@@ -105,7 +106,7 @@ export function createApp({
         String(f.external_id).endsWith(`:${FEATURE.PRESENCE}`),
       );
       if (feature?.last_value === 1) {
-        presence.seed(parsed.key, now());
+        presence.seed(parsed.key);
       }
     }
   }
@@ -231,29 +232,105 @@ export function createApp({
     }
   }
 
+  /**
+   * An access point that vanished from the controller's list is offline, not
+   * frozen in its last state: one that was in the previous read, or that the
+   * user added to Gladys, is kept as offline.
+   */
+  function withMissingAps(aps, previous) {
+    const result = [...aps];
+    const listed = new Set(aps.map((ap) => ap.mac));
+    for (const ap of previous?.aps ?? []) {
+      if (!listed.has(ap.mac) && ap.online) {
+        result.push({ ...ap, online: false });
+        listed.add(ap.mac);
+      }
+    }
+    for (const { device, parsed } of createdDevices()) {
+      if (parsed.kind === AP && !listed.has(parsed.key)) {
+        const before = previous?.aps.find((ap) => ap.mac === parsed.key);
+        result.push({
+          ...(before ?? { mac: parsed.key, name: device.name, model: '', ip: null }),
+          online: false,
+        });
+        listed.add(parsed.key);
+      }
+    }
+    return result;
+  }
+
   // --- Controller side ------------------------------------------------------
 
+  // One connection at a time: concurrent callers share the one being opened,
+  // and a connection opened for a previous generation (a config changed, a
+  // connection test) is closed instead of installed. The controller caps the
+  // administrator sessions: none may be left open.
+  let generation = 0;
+  let connecting = null;
+
   function dropConnection() {
+    generation += 1;
+    connecting = null;
     const old = connection;
     connection = null;
     if (old) old.client.close().catch(() => {});
   }
 
-  async function ensureConnection() {
-    if (connection) return connection;
+  function ensureConnection() {
+    if (connection) return Promise.resolve(connection);
+    if (connecting) return connecting;
+    const mine = generation;
     const client = createClient(config);
-    try {
-      const info = await client.systemInfo();
-      connection = { client, info };
-    } catch (err) {
-      client.close().catch(() => {});
-      throw err;
+    const attempt = client
+      .systemInfo()
+      .then((info) => {
+        if (mine !== generation) {
+          client.close().catch(() => {});
+          const err = new Error('connection superseded');
+          err.superseded = true;
+          throw err;
+        }
+        connection = { client, info };
+        logger.info(
+          `Connected to the Ruckus controller${info.name ? ` ${info.name}` : ''}` +
+            `${info.version ? ` (${info.version})` : ''}`,
+        );
+        return connection;
+      })
+      .catch((err) => {
+        client.close().catch(() => {});
+        throw err;
+      })
+      .finally(() => {
+        if (connecting === attempt) connecting = null;
+      });
+    connecting = attempt;
+    return attempt;
+  }
+
+  // Commands in progress: a restart or a connection test waits for them
+  // before closing the session they use.
+  const commandsInFlight = new Set();
+  function tracked(work) {
+    const promise = Promise.resolve().then(work);
+    const settled = promise.catch(() => {});
+    commandsInFlight.add(settled);
+    settled.finally(() => commandsInFlight.delete(settled));
+    return promise;
+  }
+  async function settle() {
+    while (inFlight || commandsInFlight.size > 0) {
+      if (inFlight) await inFlight;
+      await Promise.all([...commandsInFlight]);
     }
-    logger.info(
-      `Connected to the Ruckus controller${connection.info.name ? ` ${connection.info.name}` : ''}` +
-        `${connection.info.version ? ` (${connection.info.version})` : ''}`,
-    );
-    return connection;
+  }
+
+  // A restart and a connection test close the session: one at a time.
+  let exclusiveChain = Promise.resolve();
+  function exclusive(work) {
+    const run = exclusiveChain.then(work);
+    exclusiveChain = run.catch(() => {});
+    return run;
   }
 
   /** One read of the network, and everything that follows from it. */
@@ -273,6 +350,8 @@ export function createApp({
       const { client } = await ensureConnection();
       fresh = await client.snapshot();
     } catch (err) {
+      // Opened for a previous configuration: the new one reads next.
+      if (err.superseded) return;
       // Credentials or address refused: start from the login next time.
       if (err.kind && err.kind !== ERROR_KINDS.REFUSED) {
         dropConnection();
@@ -290,7 +369,7 @@ export function createApp({
 
     const previous = snapshot;
     // The app's clock dates the read: presence compares it with the same clock.
-    snapshot = { ...fresh, at: now() };
+    snapshot = { ...fresh, aps: withMissingAps(fresh.aps, previous), at: now() };
     presence.update(snapshot);
     logApChanges(previous);
     logger.debug(
@@ -331,11 +410,13 @@ export function createApp({
   }
 
   /** A new config, a (re)connection to Gladys: start over. */
-  async function restart(newConfig) {
-    // A read in progress uses the previous config: let it end, then start over.
-    if (inFlight) {
-      await inFlight;
-    }
+  function restart(newConfig) {
+    return exclusive(() => restartNow(newConfig));
+  }
+
+  async function restartNow(newConfig) {
+    // A read or a command in progress uses the previous config: let it end.
+    await settle();
     config = normalizeConfig(newConfig);
     dropConnection();
     snapshot = null;
@@ -349,6 +430,7 @@ export function createApp({
 
   const commands = createCommands({
     getConfig: () => config,
+    isConfigured: () => isConfigured(config),
     session: async () => {
       const { client } = await ensureConnection();
       return { client, snapshot };
@@ -398,11 +480,11 @@ export function createApp({
       await restart(newConfig);
     });
 
-    gladys.onAction('test_connection', async () => {
+    gladys.onAction('test_connection', () => exclusive(testConnection));
+
+    async function testConnection() {
       logger.info('Action: connection test');
-      if (inFlight) {
-        await inFlight;
-      }
+      await settle();
       // A fresh login, to test the credentials themselves.
       dropConnection();
       await readNow();
@@ -419,10 +501,10 @@ export function createApp({
         wlans: snapshot.wlans.length,
         clients: snapshot.clients.length,
       });
-    });
-    gladys.onAction('set_wlan', (fields) => commands.setWlan(fields));
+    }
+    gladys.onAction('set_wlan', (fields) => tracked(() => commands.setWlan(fields)));
     gladys.onSceneAction('set_wlan', async (fields) => {
-      await commands.setWlan(fields);
+      await tracked(() => commands.setWlan(fields));
     });
 
     gladys.onWidgetGet(WIDGET.NETWORK, async ({ language, settings }) =>
@@ -432,7 +514,9 @@ export function createApp({
       if (actionKey !== WIDGET_ACTION.GUEST_ON && actionKey !== WIDGET_ACTION.GUEST_OFF) {
         throw new ActionFailure(localized(TEXT.invalidState));
       }
-      return commands.setWlan({ state: actionKey === WIDGET_ACTION.GUEST_ON ? 'on' : 'off' });
+      return tracked(() =>
+        commands.setWlan({ state: actionKey === WIDGET_ACTION.GUEST_ON ? 'on' : 'off' }),
+      );
     });
 
     gladys.on('connected', async () => {

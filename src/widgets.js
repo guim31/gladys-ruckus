@@ -30,7 +30,7 @@ const shown = (value) => value !== false && value !== 'false';
  * @param {boolean} options.configured
  * @param {boolean} [options.wlanControl] the WLAN control is allowed
  * @param {object | null} [options.error] the reason of the last failed read (multi-language)
- * @param {{ show_wlans?: boolean, show_guest_button?: boolean }} [options.settings]
+ * @param {{ show_wlans?: boolean, show_guests?: boolean, show_offline_aps?: boolean, show_guest_button?: boolean }} [options.settings]
  * @param {(kind: string, key: string, fallback: string) => string} [options.nameOf]
  */
 export function buildNetworkContent({
@@ -58,7 +58,16 @@ export function buildNetworkContent({
 
   const online = snapshot.aps.filter((ap) => ap.online).length;
   const guestWlans = snapshot.wlans.filter((wlan) => wlan.guest);
-  const components = [
+  const components = [];
+  if (error) {
+    // The last read failed: the figures below are the previous ones.
+    components.push({
+      type: 'text',
+      variant: 'caption',
+      text: (error[language] ?? error.en).slice(0, 80),
+    });
+  }
+  components.push(
     { type: 'value', label: t('clients'), value: snapshot.clients.length, icon: 'users' },
     {
       type: 'value',
@@ -67,8 +76,8 @@ export function buildNetworkContent({
       icon: 'wifi',
       color: online === snapshot.aps.length ? WIDGET_COLORS.SUCCESS : WIDGET_COLORS.WARNING,
     },
-  ];
-  if (guestWlans.length > 0) {
+  );
+  if (guestWlans.length > 0 && shown(settings.show_guests)) {
     components.push({
       type: 'value',
       label: t('guests'),
@@ -90,7 +99,7 @@ export function buildNetworkContent({
       });
     }
   }
-  for (const ap of snapshot.aps.filter((a) => !a.online)) {
+  for (const ap of shown(settings.show_offline_aps) ? snapshot.aps.filter((a) => !a.online) : []) {
     if (items.length >= MAX_STATUS_ROWS) break;
     items.push({
       label: nameOf('ap', ap.mac, ap.name).slice(0, 40),

@@ -61,7 +61,7 @@ autofirmado, y el controlador está en su red local.
 | Cliente Wi-Fi   | Presencia                | Presente hasta una ausencia más larga que el retardo                 |
 
 Un teléfono en reposo profundo deja el Wi-Fi unos minutos: aumente el retardo de salida si un
-teléfono «se va» cuando sigue en casa. Cuando el controlador no responde, nadie se considera fuera.
+teléfono «se va» cuando sigue en casa. Cuando el controlador no responde, nadie se considera fuera. Los teléfonos usan por defecto una dirección Wi-Fi privada (MAC aleatoria): desactívela para su red en los teléfonos que desee seguir («Dirección Wi-Fi privada» en iOS, «Usar MAC del dispositivo» en Android); si no, su dirección cambia y el sensor de presencia deja de funcionar.
 
 ## Acciones
 
@@ -86,8 +86,7 @@ desactivarlo» con la acción de escena **Activar o desactivar una WLAN**.
 
 El widget **Wi-Fi Ruckus** muestra los clientes Wi-Fi, los puntos de acceso en línea, los
 invitados, el estado de cada WLAN y los puntos de acceso fuera de línea. Con **Permitir activar y
-desactivar las WLAN**, un botón activa o desactiva el Wi-Fi de invitados (con confirmación). Sus
-ajustes ocultan la lista de WLAN o el botón.
+desactivar las WLAN**, un botón activa o desactiva el Wi-Fi de invitados (con confirmación). Sus ajustes ocultan los invitados, la lista de WLAN, los puntos de acceso fuera de línea o el botón.
 
 ## Límites
 

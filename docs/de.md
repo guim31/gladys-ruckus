@@ -10,7 +10,7 @@ Die Integration spricht mit dem Unleashed-Master wie seine Weboberfläche.
 > Unleashed-Controllers getestet, nicht gegen einen echten. Wenn etwas falsch aussieht, eröffne
 > ein Issue auf GitHub mit den Protokollen (`LOG_LEVEL=debug`).
 
-Keine Verbindung zu Ruckus oder CommScope.
+Nicht mit Ruckus oder CommScope verbunden.
 
 ## Was du bekommst
 
@@ -62,7 +62,7 @@ selbstsigniertes, und der Controller steht in deinem lokalen Netzwerk.
 
 Ein Handy im Tiefschlaf verlässt das WLAN für ein paar Minuten: Erhöhe die
 Abwesenheitsverzögerung, wenn ein Handy „geht“, obwohl es noch zu Hause ist. Wenn der Controller
-nicht antwortet, gilt niemand als abwesend.
+nicht antwortet, gilt niemand als abwesend. Handys nutzen standardmäßig eine private WLAN-Adresse (zufällige MAC): Schalte sie auf den Handys, die du verfolgen willst, für dein Heimnetz aus („Private WLAN-Adresse“ unter iOS, „Geräte-MAC verwenden“ unter Android), sonst ändert sich ihre Adresse und der Anwesenheitssensor funktioniert nicht mehr.
 
 ## Aktionen
 
@@ -87,8 +87,7 @@ Gäste-WLAN ist, schalte es aus“ mit der Szenen-Aktion **Ein WLAN ein- oder au
 
 Das Widget **Ruckus-WLAN** zeigt die WLAN-Clients, die Access Points online, die Gäste, den
 Zustand jedes WLANs und die Access Points offline. Mit **Ein- und Ausschalten der WLANs erlauben**
-schaltet eine Taste das Gäste-WLAN ein oder aus (mit Bestätigung). Seine Einstellungen blenden die
-WLAN-Liste oder die Taste aus.
+schaltet eine Taste das Gäste-WLAN ein oder aus (mit Bestätigung). Seine Einstellungen blenden die Gäste, die WLAN-Liste, die Access Points offline oder die Taste aus.
 
 ## Grenzen
 

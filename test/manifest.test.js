@@ -145,7 +145,12 @@ test('the WLAN control is off by default, and the integration is local only', ()
 test('the widget buttons have a handler, and a setting to hide them', () => {
   assert.deepEqual([...registered.widgetAction], [WIDGET.NETWORK]);
   const settings = manifest.widgets[0].settings.map((s) => s.key);
-  assert.deepEqual(settings, ['show_wlans', 'show_guest_button']);
+  assert.deepEqual(settings, [
+    'show_wlans',
+    'show_guests',
+    'show_offline_aps',
+    'show_guest_button',
+  ]);
 });
 
 test('action fields: a required field never relies on a default (the core applies none)', () => {

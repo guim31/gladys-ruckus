@@ -382,3 +382,79 @@ test('onPoll is a fallback: skipped right after a read, reads once a period has 
     await world.close();
   }
 });
+
+test('a controller outage longer than the delay makes nobody leave at its first answer', async () => {
+  const world = await createWorld();
+  try {
+    await world.addDevices((d) => d.external_id === ALICE);
+    world.ruckus.state.rebuilding = true;
+    world.ruckus.expireSessions();
+    world.now.advance(10 * 60 * 1000);
+    await world.app.readNow();
+    world.ruckus.state.rebuilding = false;
+    // Back, without Alice's phone yet (not reassociated).
+    world.ruckus.state.clients.shift();
+    world.now.advance(60 * 1000);
+    await world.app.readNow();
+    assert.equal(world.gladys.fake.lastState(`${ALICE}:presence`), 1);
+    assert.equal(world.gladys.fake.sceneEvents.length, 0);
+    // The delay counts from that first read that missed it.
+    world.now.advance(5 * 60 * 1000);
+    await world.app.readNow();
+    assert.equal(world.gladys.fake.lastState(`${ALICE}:presence`), 0);
+  } finally {
+    await world.close();
+  }
+});
+
+test('an access point that vanishes from the list goes offline and fires ap_offline', async () => {
+  const world = await createWorld();
+  try {
+    await world.addDevices((d) => d.external_id === LIVING);
+    world.ruckus.state.aps.shift();
+    await world.app.readNow();
+    assert.equal(world.gladys.fake.lastState(`${LIVING}:online`), 0);
+    const events = world.gladys.fake.sceneEvents.map((e) => e.key ?? e.trigger_key);
+    assert.deepEqual(events, ['ap_offline']);
+    await world.app.readNow();
+    assert.equal(world.gladys.fake.sceneEvents.length, 1);
+    assert.equal(world.gladys.fake.lastState(`${LIVING}:online`), 0);
+  } finally {
+    await world.close();
+  }
+});
+
+test('concurrent connection test and widget button leave no orphan session', async () => {
+  const world = await createWorld({ config: { allow_wlan_control: true } });
+  try {
+    await world.gladys.fake.configUpdated({ ...world.config, allow_wlan_control: true });
+    await Promise.all([
+      world.gladys.fake.action('test_connection', {}),
+      world.gladys.fake.widgetAction('network', 'guest_off', {}, { settings: {} }),
+      world.gladys.fake.action('test_connection', {}),
+    ]);
+    // Only the session in use stays open (the logouts are not awaited).
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(world.ruckus.sessionCount, 1);
+    world.app.stop();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(world.ruckus.sessionCount, 0);
+  } finally {
+    await world.close();
+  }
+});
+
+test('set_wlan before configuration says so', async () => {
+  const gladys = createFakeGladys({ config: { allow_wlan_control: true } });
+  const app = createApp({ gladys, timers: false, logger: createRecordingLogger() });
+  app.register();
+  await gladys.connect();
+  try {
+    const ack = await gladys.fake.action('set_wlan', { state: 'off' });
+    assert.equal(ack.success, false);
+    assert.match(ack.error.fr, /Renseignez l'adresse du contrôleur/);
+  } finally {
+    app.stop();
+    await gladys.disconnect();
+  }
+});

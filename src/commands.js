@@ -12,16 +12,18 @@
 // -----------------------------------------------------------------------------
 
 import { ActionFailure, TEXT, localized, reasonOf } from './i18n.js';
+import { ERROR_KINDS } from './ruckus/errors.js';
 
 /**
  * @param {object} options
  * @param {() => object} options.getConfig
+ * @param {() => boolean} options.isConfigured
  * @param {() => Promise<{ client: object, snapshot: import('./ruckus/model.js').Snapshot | null }>} options.session
  *   the connected controller client and the latest read
  * @param {() => void} options.refresh read the controller again soon
  * @param {{ info: Function }} options.logger
  */
-export function createCommands({ getConfig, session, refresh, logger }) {
+export function createCommands({ getConfig, isConfigured, session, refresh, logger }) {
   const fail = (entry, vars) => {
     throw new ActionFailure(localized(entry, vars));
   };
@@ -32,7 +34,16 @@ export function createCommands({ getConfig, session, refresh, logger }) {
     } catch (err) {
       if (err instanceof ActionFailure) throw err;
       const reason = reasonOf(err);
-      throw new ActionFailure(localized(TEXT.commandFailed, (lang) => ({ reason: reason[lang] })));
+      // A controller that cannot be reached is not a controller that refused.
+      const unreachable =
+        err?.name === 'RuckusTransportError' ||
+        (err?.kind && err.kind !== ERROR_KINDS.REFUSED) ||
+        !err?.kind;
+      throw new ActionFailure(
+        localized(unreachable ? TEXT.unreachable : TEXT.commandFailed, (lang) => ({
+          reason: reason[lang],
+        })),
+      );
     }
   }
 
@@ -66,6 +77,9 @@ export function createCommands({ getConfig, session, refresh, logger }) {
   return {
     /** @param {{ wlan?: string, state: string|boolean }} fields */
     async setWlan(fields) {
+      if (!isConfigured()) {
+        fail(TEXT.notConfigured);
+      }
       if (!getConfig().allow_wlan_control) {
         fail(TEXT.wlanDisabled);
       }

@@ -208,7 +208,7 @@ test('the four docs exist, with the same sections in the same order', async () =
   for (const [lang, words] of Object.entries({
     en: ['Developed without the hardware', 'Not affiliated with Ruckus', 'SmartZone'],
     fr: ['Développée sans le matériel', 'Sans lien avec Ruckus', 'SmartZone'],
-    de: ['Ohne die Hardware entwickelt', 'Keine Verbindung zu Ruckus', 'SmartZone'],
+    de: ['Ohne die Hardware entwickelt', 'Nicht mit Ruckus oder CommScope verbunden', 'SmartZone'],
     es: ['Desarrollada sin el hardware', 'Sin relación con Ruckus', 'SmartZone'],
   })) {
     const flat = docs[lang].replace(/\s+/g, ' ');

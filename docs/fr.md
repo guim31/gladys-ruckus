@@ -59,8 +59,7 @@ auto-signé, et le contrôleur est sur votre réseau local.
 | Client Wi-Fi | Présence                | Présent jusqu'à une absence plus longue que le délai       |
 
 Un téléphone en veille profonde quitte le Wi-Fi quelques minutes : augmentez le délai de départ si
-un téléphone « part » alors qu'il est encore à la maison. Quand le contrôleur ne répond pas,
-personne n'est déclaré parti.
+un téléphone « part » alors qu'il est encore à la maison. Quand le contrôleur ne répond pas, personne n'est déclaré parti. Les téléphones utilisent par défaut une adresse Wi-Fi privée (MAC aléatoire) : désactivez-la pour votre réseau sur les téléphones à suivre (« Adresse Wi-Fi privée » sur iOS, « Utiliser la MAC de l'appareil » sur Android), sinon leur adresse change et le capteur de présence ne fonctionne plus.
 
 ## Actions
 
@@ -85,7 +84,7 @@ avec l'action de scène **Activer ou désactiver un WLAN**.
 
 Le widget **Wi-Fi Ruckus** affiche les clients Wi-Fi, les bornes en ligne, les invités, l'état de
 chaque WLAN et les bornes hors ligne. Avec **Autoriser l'activation des WLAN**, un bouton active ou
-coupe le Wi-Fi invité (avec confirmation). Ses réglages masquent la liste des WLAN ou le bouton.
+coupe le Wi-Fi invité (avec confirmation). Ses réglages masquent les invités, la liste des WLAN, les bornes hors ligne ou le bouton.
 
 ## Limites
 

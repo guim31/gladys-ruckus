@@ -646,6 +646,28 @@
           "default": true
         },
         {
+          "key": "show_guests",
+          "type": "boolean",
+          "label": {
+            "en": "Show the guests",
+            "fr": "Afficher les invités",
+            "de": "Gäste anzeigen",
+            "es": "Mostrar los invitados"
+          },
+          "default": true
+        },
+        {
+          "key": "show_offline_aps",
+          "type": "boolean",
+          "label": {
+            "en": "Show the access points offline",
+            "fr": "Afficher les bornes hors ligne",
+            "de": "Access Points offline anzeigen",
+            "es": "Mostrar los puntos de acceso fuera de línea"
+          },
+          "default": true
+        },
+        {
           "key": "show_guest_button",
           "type": "boolean",
           "label": {

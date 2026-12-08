@@ -56,7 +56,11 @@ export function normalizeConfig(raw = {}) {
   config.language = LANGUAGES.includes(raw.language) ? raw.language : DEFAULT_CONFIG.language;
   config.discover_clients = bool(raw.discover_clients, DEFAULT_CONFIG.discover_clients);
   config.allow_wlan_control = bool(raw.allow_wlan_control, DEFAULT_CONFIG.allow_wlan_control);
-  const delay = Number(raw.away_delay ?? DEFAULT_CONFIG.away_delay);
+  // An emptied field is the default, not 0 (0 would make every sleeping phone leave).
+  const delay =
+    raw.away_delay === '' || raw.away_delay == null
+      ? DEFAULT_CONFIG.away_delay
+      : Number(raw.away_delay);
   config.away_delay = Number.isFinite(delay)
     ? Math.min(120, Math.max(0, Math.round(delay)))
     : DEFAULT_CONFIG.away_delay;

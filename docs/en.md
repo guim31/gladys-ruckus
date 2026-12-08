@@ -59,7 +59,7 @@ controller is on your local network.
 | Wi-Fi client | Presence               | Present until gone longer than the departure delay  |
 
 A phone in deep sleep leaves the Wi-Fi for a few minutes: raise the departure delay if a phone
-"leaves" while it is still home. When the controller does not answer, nobody is reported away.
+"leaves" while it is still home. When the controller does not answer, nobody is reported away. Phones use a private Wi-Fi address (random MAC) by default: turn it off for your home network on the phones to follow ("Private Wi-Fi Address" on iOS, "Use device MAC" on Android), otherwise their address changes and the presence sensor stops working.
 
 ## Actions
 
@@ -84,8 +84,7 @@ the **Turn a WLAN on or off** scene action.
 
 The **Ruckus Wi-Fi** widget shows the Wi-Fi clients, the access points online, the guests, the
 state of each WLAN and the access points offline. With **Allow turning WLANs on and off**, a button
-turns the guest Wi-Fi on or off (with a confirmation). Its settings hide the WLAN list or the
-button.
+turns the guest Wi-Fi on or off (with a confirmation). Its settings hide the guests, the WLAN list, the access points offline or the button.
 
 ## Limits
 

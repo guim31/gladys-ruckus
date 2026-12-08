@@ -279,10 +279,15 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   d'authentification si le 302 revient.
 - **Lectures** : `<ap LEVEL='1' />` et `<client LEVEL='1' />` (comp `stamgr`), `getconf` de `wlansvc-list`.
   État d'une borne : `state="1"` = connectée (Unleashed 200.x) ; les mots (`connected`…) sont acceptés pour
-  ZoneDirector. WLAN : `enable-type` 0 = actif, 1 = coupé ; `is-guest="true"` = invité. Le `getconf` renvoie
-  les phrases de passe en clair (`DECRYPT_X`) : `toWlan()` n'en garde aucune.
+  ZoneDirector. WLAN : `enable-type` 0 = actif, 1 = coupé ; `is-guest="true"` = invité. Le `getconf` est envoyé sans `DECRYPT_X` (les phrases de passe restent chiffrées) et `toWlan()` n'en garde
+  aucune.
 - **Une seule session** gardée et fermée (`logout=1`) au changement de configuration : le contrôleur limite
-  les sessions administrateur.
+  les sessions administrateur. Dans `app.js`, une seule connexion s'ouvre à la fois (promesse partagée,
+  génération : une connexion ouverte pour une ancienne génération est fermée) ; `restart` et le test de
+  connexion passent l'un après l'autre et attendent les lectures et commandes en cours.
+- **Présence** : le délai de départ compte depuis la première lecture **réussie** sans le client, pas
+  depuis sa dernière apparition (sinon une panne du contrôleur fait « partir » tout le monde). Une borne
+  absente de la liste (déjà vue, ou ajoutée à Gladys) est hors ligne.
 - **Non vérifié sans matériel** : forme exacte des réponses selon les firmwares (le faux contrôleur suit
   aioruckus et des réponses publiées), valeurs de `state` sur ZoneDirector, comportement de `updobj` sur un
   WLAN lié à un groupe.
