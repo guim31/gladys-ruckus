@@ -30,6 +30,19 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration holds:
+
+- the controller address, the username and the password, stored by Gladys in the integration
+  configuration, never logged;
+- the session cookie and CSRF token of the controller, in memory only;
+- nothing in `/data`. The WLAN passphrases the controller returns with its WLAN list are dropped
+  as soon as the answer is read, never stored nor logged.
+
+Network: HTTPS (or HTTP if the address says so) to the controller address the user enters, on the
+local network. The controller's certificate is not checked, as every Unleashed ships a self-signed
+one. The login sends the credentials in the query string of the login page, like the controller's
+own web interface and the aioruckus library do. No other host is contacted.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the Ruckus controller and access points themselves.

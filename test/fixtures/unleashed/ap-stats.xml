@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE ajax-response>
+<ajax-response>
+  <response type="object" id="DEH">
+    <apstamgr-stat>
+      <ap mac="24:79:2a:00:00:01" id="1" devname="Living room" model="r650" state="1" mesh-state="0" firmware-version="200.15.6.12.304" group-id="1" ip="192.0.2.11" last-seen="1765190400" uptime-update="1765190400" mesh-activated="0" mesh-uplink-type="0" mesh-depth="0" mesh-mode="auto" mesh-enabled="true" support-11ac="true" serial-number="302100000001" ap-crashfile-flag="0" role="1" channel-11ng="11" tx-power-11ng="25" channelization-11ng="20" channel-11na="40" tx-power-11na="25" channelization-11na="80" num-sta="2">
+        <radio radio-type="11ng" radio-band="2.4g" channel="11" channelization="20" />
+        <radio radio-type="11ac" radio-band="5g" channel="40" channelization="80" />
+        <history rx-bytes-2.4g="0" tx-bytes-2.4g="0" rx-bytes-5g="0" tx-bytes-5g="0" rssi="" />
+      </ap>
+      <ap mac="24:79:2a:00:00:02" id="2" devname="Upstairs" model="r550" state="1" mesh-state="0" firmware-version="200.15.6.12.304" group-id="1" ip="192.0.2.12" last-seen="1765190400" uptime-update="1765190400" mesh-enabled="true" support-11ac="true" serial-number="302100000002" role="2" channel-11ng="1" tx-power-11ng="25" channelization-11ng="20" channel-11na="100" tx-power-11na="25" channelization-11na="80" num-sta="1">
+        <radio radio-type="11ng" radio-band="2.4g" channel="1" channelization="20" />
+        <radio radio-type="11ac" radio-band="5g" channel="100" channelization="80" />
+      </ap>
+      <ap mac="24:79:2a:00:00:03" id="3" devname="Garage" model="r510" state="0" mesh-state="0" firmware-version="200.15.6.12.304" group-id="1" ip="192.0.2.13" last-seen="1765100000" mesh-enabled="true" support-11ac="true" serial-number="302100000003" role="2" num-sta="0" />
+    </apstamgr-stat>
+  </response>
+</ajax-response>

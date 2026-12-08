@@ -1,33 +1,39 @@
+// -----------------------------------------------------------------------------
+// Normalization of the configuration received from Gladys.
+// -----------------------------------------------------------------------------
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeConfig, DEFAULT_CONFIG } from '../src/config.js';
+import { DEFAULT_CONFIG, isConfigured, normalizeConfig, pollIntervalMs } from '../src/config.js';
 
-test('normalizeConfig returns the defaults when called with no argument', () => {
-  assert.deepEqual(normalizeConfig(), DEFAULT_CONFIG);
+test('an empty config gets the defaults and is not configured', () => {
+  const config = normalizeConfig();
+  assert.deepEqual(config, DEFAULT_CONFIG);
+  assert.equal(isConfigured(config), false);
+  assert.equal(pollIntervalMs(config), 60000);
 });
 
-test('normalizeConfig keeps user values over the defaults', () => {
-  const config = normalizeConfig({ latitude: 45.5, longitude: -73.6, unit: 'fahrenheit' });
-  assert.equal(config.latitude, 45.5);
-  assert.equal(config.longitude, -73.6);
-  assert.equal(config.unit, 'fahrenheit');
-});
-
-test('normalizeConfig coerces numeric strings coming from a form', () => {
-  const config = normalizeConfig({ latitude: '48.8', longitude: '2.3', poll_frequency: '600' });
-  assert.equal(config.latitude, 48.8);
-  assert.equal(config.longitude, 2.3);
-  assert.equal(config.poll_frequency, 600);
-  assert.equal(typeof config.poll_frequency, 'number');
-});
-
-test('normalizeConfig falls back to the default for a missing numeric field', () => {
-  const config = normalizeConfig({ unit: 'celsius' });
-  assert.equal(config.poll_frequency, DEFAULT_CONFIG.poll_frequency);
-});
-
-test('GLADYS_PREFER_LOCAL defaults to true and only an explicit false disables it', () => {
-  assert.equal(normalizeConfig().GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: true }).GLADYS_PREFER_LOCAL, true);
-  assert.equal(normalizeConfig({ GLADYS_PREFER_LOCAL: false }).GLADYS_PREFER_LOCAL, false);
+test('types are fixed, values out of range clamped, unknown values replaced', () => {
+  const config = normalizeConfig({
+    controller_url: ' 192.0.2.10 ',
+    username: ' admin ',
+    password: ' keeps its spaces ',
+    poll_interval: 30,
+    away_delay: '500',
+    discover_clients: 'false',
+    allow_wlan_control: 'true',
+    language: 'it',
+  });
+  assert.equal(config.controller_url, '192.0.2.10');
+  assert.equal(config.username, 'admin');
+  assert.equal(config.password, ' keeps its spaces ');
+  assert.equal(config.poll_interval, '30');
+  assert.equal(config.away_delay, 120);
+  assert.equal(config.discover_clients, false);
+  assert.equal(config.allow_wlan_control, true);
+  assert.equal(config.language, 'fr');
+  assert.equal(isConfigured(config), true);
+  assert.equal(normalizeConfig({ poll_interval: '7' }).poll_interval, '60');
+  assert.equal(normalizeConfig({ away_delay: 'x' }).away_delay, 5);
+  assert.equal(normalizeConfig({ away_delay: -3 }).away_delay, 0);
 });

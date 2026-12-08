@@ -1,177 +1,663 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Ruckus Unleashed",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Ruckus Unleashed Wi-Fi: who is home, access points, WLANs and the guest Wi-Fi.",
+    "fr": "Wi-Fi Ruckus Unleashed : présence, bornes, WLAN et Wi-Fi invité.",
+    "de": "Ruckus-Unleashed-WLAN: Anwesenheit, Access Points, WLANs und Gäste-WLAN.",
+    "es": "Wi-Fi Ruckus Unleashed: presencia, puntos de acceso, WLAN y Wi-Fi de invitados."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-ruckus:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-ruckus/main/cover.png",
+  "categories": ["network"],
+  "transports": ["local"],
   "config_schema": [
     {
-      "key": "intro",
+      "key": "connection_section",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Ruckus controller",
+        "fr": "Contrôleur Ruckus",
+        "de": "Ruckus-Controller",
+        "es": "Controlador Ruckus"
       },
-      "links": [
+      "description": {
+        "en": "Ruckus Unleashed (the master AP, or any member) or ZoneDirector. Create a dedicated administrator account if you can: the integration uses the same web interface as you.",
+        "fr": "Ruckus Unleashed (la borne maître, ou n'importe quel membre) ou ZoneDirector. Créez un compte administrateur dédié si vous le pouvez : l'intégration utilise la même interface web que vous.",
+        "de": "Ruckus Unleashed (der Master-AP oder ein beliebiges Mitglied) oder ZoneDirector. Leg wenn möglich ein eigenes Administratorkonto an: Die Integration nutzt dieselbe Weboberfläche wie du.",
+        "es": "Ruckus Unleashed (el AP maestro o cualquier miembro) o ZoneDirector. Cree una cuenta de administrador dedicada si puede: la integración usa la misma interfaz web que usted."
+      }
+    },
+    {
+      "key": "controller_url",
+      "type": "string",
+      "label": {
+        "en": "Controller address",
+        "fr": "Adresse du contrôleur",
+        "de": "Adresse des Controllers",
+        "es": "Dirección del controlador"
+      },
+      "description": {
+        "en": "IP address or name of the Unleashed master or the ZoneDirector, as you open it in a browser.",
+        "fr": "Adresse IP ou nom de la borne maître Unleashed ou du ZoneDirector, comme vous l'ouvrez dans un navigateur.",
+        "de": "IP-Adresse oder Name des Unleashed-Masters oder des ZoneDirectors, wie du ihn im Browser öffnest.",
+        "es": "Dirección IP o nombre del maestro Unleashed o del ZoneDirector, tal como lo abre en un navegador."
+      },
+      "placeholder": {
+        "en": "192.168.1.20",
+        "fr": "192.168.1.20",
+        "de": "192.168.1.20",
+        "es": "192.168.1.20"
+      },
+      "required": true
+    },
+    {
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "Username",
+        "fr": "Identifiant",
+        "de": "Benutzername",
+        "es": "Usuario"
+      },
+      "required": true
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "required": true
+    },
+    {
+      "key": "presence_section",
+      "type": "section",
+      "label": {
+        "en": "Presence and refresh",
+        "fr": "Présence et rafraîchissement",
+        "de": "Anwesenheit und Aktualisierung",
+        "es": "Presencia y actualización"
+      },
+      "description": {
+        "en": "The Wi-Fi clients online appear in the Discovery tab: add the phones to follow, each becomes a presence sensor.",
+        "fr": "Les clients Wi-Fi en ligne apparaissent dans l'onglet Découverte : ajoutez les téléphones à suivre, chacun devient un capteur de présence.",
+        "de": "Die WLAN-Clients, die online sind, erscheinen im Tab „Entdecken“: Füge die Handys hinzu, die du verfolgen willst, jedes wird ein Anwesenheitssensor.",
+        "es": "Los clientes Wi-Fi en línea aparecen en la pestaña Descubrir: añada los teléfonos que desee seguir, cada uno se convierte en un sensor de presencia."
+      }
+    },
+    {
+      "key": "discover_clients",
+      "type": "boolean",
+      "label": {
+        "en": "Offer the Wi-Fi clients in Discovery",
+        "fr": "Proposer les clients Wi-Fi en Découverte",
+        "de": "WLAN-Clients unter „Entdecken“ anbieten",
+        "es": "Ofrecer los clientes Wi-Fi en Descubrir"
+      },
+      "required": false,
+      "default": true
+    },
+    {
+      "key": "away_delay",
+      "type": "number",
+      "label": {
+        "en": "Departure delay (minutes)",
+        "fr": "Délai de départ (minutes)",
+        "de": "Abwesenheitsverzögerung (Minuten)",
+        "es": "Retardo de salida (minutos)"
+      },
+      "description": {
+        "en": "How long a client must be gone before it is reported away (phones in sleep leave the Wi-Fi for a while).",
+        "fr": "Durée d'absence avant qu'un client soit déclaré parti (un téléphone en veille quitte le Wi-Fi un moment).",
+        "de": "Wie lange ein Client weg sein muss, bevor er als abwesend gilt (Handys im Ruhemodus verlassen das WLAN eine Weile).",
+        "es": "Tiempo que un cliente debe estar ausente antes de considerarlo fuera (un teléfono en reposo deja el Wi-Fi un rato)."
+      },
+      "required": false,
+      "default": 5,
+      "min": 0,
+      "max": 120
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "required": false,
+      "default": "60",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "commands_section",
+      "type": "section",
+      "label": {
+        "en": "Commands (off by default)",
+        "fr": "Commandes (désactivées par défaut)",
+        "de": "Befehle (standardmäßig aus)",
+        "es": "Comandos (desactivados por defecto)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Turning a WLAN off disconnects every device on it. Turn this on only if your scenes switch the guest Wi-Fi.",
+        "fr": "Couper un WLAN déconnecte tous les appareils qui l'utilisent. N'activez ceci que si vos scènes pilotent le Wi-Fi invité.",
+        "de": "Wenn du ein WLAN ausschaltest, fliegen alle Geräte darin raus. Schalte das nur ein, wenn deine Szenen das Gäste-WLAN steuern.",
+        "es": "Desactivar una WLAN desconecta todos los dispositivos que la usan. Active esta opción solo si sus escenas controlan el Wi-Fi de invitados."
+      }
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "allow_wlan_control",
+      "type": "boolean",
+      "label": {
+        "en": "Allow turning WLANs on and off",
+        "fr": "Autoriser l'activation des WLAN",
+        "de": "Ein- und Ausschalten der WLANs erlauben",
+        "es": "Permitir activar y desactivar las WLAN"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": false,
+      "default": false
     },
     {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de las funciones"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Also used for the messages of the integration. Names are set when a device is added.",
+        "fr": "Sert aussi aux messages de l'intégration. Les noms sont fixés à l'ajout d'un appareil.",
+        "de": "Gilt auch für die Meldungen der Integration. Die Namen werden beim Hinzufügen eines Geräts festgelegt.",
+        "es": "También se usa para los mensajes de la integración. Los nombres se fijan al añadir un dispositivo."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "set_wlan",
+      "label": {
+        "en": "Turn a WLAN on or off",
+        "fr": "Activer ou désactiver un WLAN",
+        "de": "Ein WLAN ein- oder ausschalten",
+        "es": "Activar o desactivar una WLAN"
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
+          "key": "wlan",
+          "type": "string",
+          "label": {
+            "en": "WLAN (empty: the guest WLAN)",
+            "fr": "WLAN (vide : le WLAN invité)",
+            "de": "WLAN (leer: das Gäste-WLAN)",
+            "es": "WLAN (vacío: la WLAN de invitados)"
+          },
+          "description": {
+            "en": "The WLAN name or its SSID, as shown in Unleashed. Empty: every guest WLAN.",
+            "fr": "Le nom du WLAN ou son SSID, tel qu'affiché dans Unleashed. Vide : tous les WLAN invités.",
+            "de": "Der Name des WLANs oder seine SSID, wie in Unleashed angezeigt. Leer: alle Gäste-WLANs.",
+            "es": "El nombre de la WLAN o su SSID, tal como aparece en Unleashed. Vacío: todas las WLAN de invitados."
+          },
+          "placeholder": {
+            "en": "Guest",
+            "fr": "Invités",
+            "de": "Gäste",
+            "es": "Invitados"
+          }
+        },
+        {
+          "key": "state",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "WLAN",
+            "fr": "WLAN",
+            "de": "WLAN",
+            "es": "WLAN"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Activé",
+                "de": "Ein",
+                "es": "Activado"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Désactivé",
+                "de": "Aus",
+                "es": "Desactivado"
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "client_arrived",
+      "label": {
+        "en": "Wi-Fi client arrived",
+        "fr": "Client Wi-Fi arrivé",
+        "de": "WLAN-Client angekommen",
+        "es": "Cliente Wi-Fi llegado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A Wi-Fi client added to Gladys connects to the Ruckus network.",
+        "fr": "Un client Wi-Fi ajouté à Gladys se connecte au réseau Ruckus.",
+        "de": "Ein WLAN-Client, der in Gladys hinzugefügt ist, verbindet sich mit dem Ruckus-Netzwerk.",
+        "es": "Un cliente Wi-Fi añadido a Gladys se conecta a la red Ruckus."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "client",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Client",
+            "fr": "Client",
+            "de": "Client",
+            "es": "Cliente"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "ssid",
+          "type": "string",
+          "label": {
+            "en": "SSID",
+            "fr": "SSID",
+            "de": "SSID",
+            "es": "SSID"
+          },
+          "placeholder": {
+            "en": "Home",
+            "fr": "Maison",
+            "de": "Zuhause",
+            "es": "Casa"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          }
+        },
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        },
+        {
+          "key": "ssid",
+          "type": "string",
+          "label": {
+            "en": "SSID",
+            "fr": "SSID",
+            "de": "SSID",
+            "es": "SSID"
+          }
+        },
+        {
+          "key": "ap_name",
+          "type": "string",
+          "label": {
+            "en": "Access point",
+            "fr": "Borne Wi-Fi",
+            "de": "Access Point",
+            "es": "Punto de acceso"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        }
+      ]
+    },
+    {
+      "key": "client_left",
+      "label": {
+        "en": "Wi-Fi client left",
+        "fr": "Client Wi-Fi parti",
+        "de": "WLAN-Client gegangen",
+        "es": "Cliente Wi-Fi ido"
+      },
+      "description": {
+        "en": "A Wi-Fi client added to Gladys has been gone longer than the departure delay.",
+        "fr": "Un client Wi-Fi ajouté à Gladys est absent depuis plus longtemps que le délai de départ.",
+        "de": "Ein WLAN-Client, der in Gladys hinzugefügt ist, ist länger weg als die Abwesenheitsverzögerung.",
+        "es": "Un cliente Wi-Fi añadido a Gladys lleva ausente más que el retardo de salida."
+      },
+      "fields": [
+        {
+          "key": "client",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Client",
+            "fr": "Client",
+            "de": "Client",
+            "es": "Cliente"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          }
+        },
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ap_offline",
+      "label": {
+        "en": "Access point offline",
+        "fr": "Borne hors ligne",
+        "de": "Access Point offline",
+        "es": "Punto de acceso fuera de línea"
+      },
+      "description": {
+        "en": "A Ruckus access point drops off the controller.",
+        "fr": "Une borne Ruckus n'est plus vue par le contrôleur.",
+        "de": "Ein Ruckus-Access-Point ist für den Controller nicht mehr erreichbar.",
+        "es": "Un punto de acceso Ruckus deja de estar conectado al controlador."
+      },
+      "fields": [
+        {
+          "key": "ap",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Access point",
+            "fr": "Borne Wi-Fi",
+            "de": "Access Point",
+            "es": "Punto de acceso"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "ap_name",
+          "type": "string",
+          "label": {
+            "en": "Access point",
+            "fr": "Borne Wi-Fi",
+            "de": "Access Point",
+            "es": "Punto de acceso"
+          }
+        },
+        {
+          "key": "model",
+          "type": "string",
+          "label": {
+            "en": "Model",
+            "fr": "Modèle",
+            "de": "Modell",
+            "es": "Modelo"
+          }
+        },
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_wlan",
+      "label": {
+        "en": "Turn a WLAN on or off",
+        "fr": "Activer ou désactiver un WLAN",
+        "de": "Ein WLAN ein- oder ausschalten",
+        "es": "Activar o desactivar una WLAN"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Turns a WLAN on or off, by default the guest Wi-Fi (\"Allow turning WLANs on and off\" must be on).",
+        "fr": "Active ou coupe un WLAN, par défaut le Wi-Fi invité (« Autoriser l'activation des WLAN » doit être activé).",
+        "de": "Schaltet ein WLAN ein oder aus, standardmäßig das Gäste-WLAN („Ein- und Ausschalten der WLANs erlauben“ muss an sein).",
+        "es": "Activa o desactiva una WLAN, por defecto el Wi-Fi de invitados («Permitir activar y desactivar las WLAN» debe estar activado)."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
+          "key": "wlan",
+          "type": "string",
+          "label": {
+            "en": "WLAN (empty: the guest WLAN)",
+            "fr": "WLAN (vide : le WLAN invité)",
+            "de": "WLAN (leer: das Gäste-WLAN)",
+            "es": "WLAN (vacío: la WLAN de invitados)"
+          },
+          "description": {
+            "en": "The WLAN name or its SSID, as shown in Unleashed. Empty: every guest WLAN.",
+            "fr": "Le nom du WLAN ou son SSID, tel qu'affiché dans Unleashed. Vide : tous les WLAN invités.",
+            "de": "Der Name des WLANs oder seine SSID, wie in Unleashed angezeigt. Leer: alle Gäste-WLANs.",
+            "es": "El nombre de la WLAN o su SSID, tal como aparece en Unleashed. Vacío: todas las WLAN de invitados."
+          },
+          "placeholder": {
+            "en": "Guest",
+            "fr": "Invités",
+            "de": "Gäste",
+            "es": "Invitados"
+          }
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "state",
+          "type": "select",
+          "label": {
+            "en": "WLAN",
+            "fr": "WLAN",
+            "de": "WLAN",
+            "es": "WLAN"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Activé",
+                "de": "Ein",
+                "es": "Activado"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Désactivé",
+                "de": "Aus",
+                "es": "Desactivado"
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "network",
+      "label": {
+        "en": "Ruckus Wi-Fi",
+        "fr": "Wi-Fi Ruckus",
+        "de": "Ruckus-WLAN",
+        "es": "Wi-Fi Ruckus"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Wi-Fi clients, access points online, WLANs and the guest Wi-Fi button.",
+        "fr": "Clients Wi-Fi, bornes en ligne, WLAN et bouton du Wi-Fi invité.",
+        "de": "WLAN-Clients, Access Points online, WLANs und Gäste-WLAN-Taste.",
+        "es": "Clientes Wi-Fi, puntos de acceso en línea, WLAN y botón del Wi-Fi de invitados."
+      },
+      "icon": "wifi",
+      "settings": [
+        {
+          "key": "show_wlans",
+          "type": "boolean",
+          "label": {
+            "en": "Show the WLANs",
+            "fr": "Afficher les WLAN",
+            "de": "WLANs anzeigen",
+            "es": "Mostrar las WLAN"
+          },
+          "default": true
+        },
+        {
+          "key": "show_guest_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the guest Wi-Fi button",
+            "fr": "Afficher le bouton du Wi-Fi invité",
+            "de": "Taste für das Gäste-WLAN anzeigen",
+            "es": "Mostrar el botón del Wi-Fi de invitados"
+          },
+          "default": true
+        }
+      ],
+      "action_timeout_seconds": 60
     }
   ]
 }

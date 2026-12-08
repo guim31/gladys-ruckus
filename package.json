@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-ruckus",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Ruckus Unleashed integration for Gladys Assistant: presence, access points, WLANs and the guest Wi-Fi.",
   "type": "module",
   "main": "index.js",
   "scripts": {

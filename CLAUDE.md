@@ -32,14 +32,22 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        the integration: timer, reads, states, events, handlers
+src/ruckus/client.js              AJAX API client: login, CSRF, session renewal, snapshot, WLAN on/off
+src/ruckus/http.js                node:https transport (self-signed certificate, old ciphers), cookies
+src/ruckus/xml.js                 small XML reader (no DTD, no dependency)
+src/ruckus/model.js               XML attributes -> access points, clients, WLANs
+src/ruckus/errors.js              error kinds, translated in src/i18n.js REASONS
+src/devices.js                    Gladys devices: access point, WLAN, Wi-Fi client (presence)
+src/presence.js                   presence with a departure delay
+src/events.js                     scene triggers (client_arrived, client_left, ap_offline)
+src/commands.js                   set_wlan (action, scene action, widget button)
+src/widgets.js                    the "network" widget
+src/i18n.js                       every text in en/fr/de/es, ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/helpers/fakeRuckus.js        fake Unleashed controller (HTTP), from test/fixtures/unleashed/
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
@@ -78,8 +86,8 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** is in English, French, German and Spanish: action messages,
+  manifest texts, and `docs/{en,fr,de,es}.md`, kept in sync.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +267,24 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Ruckus Unleashed (cette intégration)
+
+- **API** : celle de l'interface web, comme aioruckus (bibliothèque de Home Assistant). `GET /` sans suivre
+  les redirections donne la page de connexion (`/admin/login.jsp`, `/admin10/` sur ZoneDirector 10 ; un
+  membre Unleashed renvoie d'abord `/` sur le maître). Connexion par `GET <login>?username&password&ok=Log In` :
+  **302 = succès, 200 = refus** (le formulaire revient). Cookie `-ejs-session-`, jeton CSRF dans l'en-tête
+  `HTTP_X_CSRF_TOKEN` (anciens firmwares : `_csrfTokenVar.jsp`). Requêtes XML en POST sur `<base>/_cmdstat.jsp`
+  et `<base>/_conf.jsp`, `X-CSRF-Token` ; un 302 = session expirée : une reconnexion, puis erreur
+  d'authentification si le 302 revient.
+- **Lectures** : `<ap LEVEL='1' />` et `<client LEVEL='1' />` (comp `stamgr`), `getconf` de `wlansvc-list`.
+  État d'une borne : `state="1"` = connectée (Unleashed 200.x) ; les mots (`connected`…) sont acceptés pour
+  ZoneDirector. WLAN : `enable-type` 0 = actif, 1 = coupé ; `is-guest="true"` = invité. Le `getconf` renvoie
+  les phrases de passe en clair (`DECRYPT_X`) : `toWlan()` n'en garde aucune.
+- **Une seule session** gardée et fermée (`logout=1`) au changement de configuration : le contrôleur limite
+  les sessions administrateur.
+- **Non vérifié sans matériel** : forme exacte des réponses selon les firmwares (le faux contrôleur suit
+  aioruckus et des réponses publiées), valeurs de `state` sur ZoneDirector, comportement de `updobj` sur un
+  WLAN lié à un groupe.
+- Le certificat n'est jamais vérifié (auto-signé partout), TLS 1.0 et `@SECLEVEL=0` acceptés pour les vieux
+  ZoneDirector.
