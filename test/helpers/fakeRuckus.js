@@ -17,6 +17,7 @@
 // -----------------------------------------------------------------------------
 
 import http from 'node:http';
+import https from 'node:https';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 
@@ -78,9 +79,18 @@ export function createRuckusState() {
 }
 
 /**
- * @param {{ state?: ReturnType<typeof createRuckusState> }} [options]
+ * @param {object} [options]
+ * @param {ReturnType<typeof createRuckusState>} [options.state]
+ * @param {{ key: string, cert: string }} [options.tls] serve HTTPS (the Docker check, not the tests)
+ * @param {string} [options.host]
+ * @param {number} [options.port]
  */
-export async function startFakeRuckus({ state = createRuckusState() } = {}) {
+export async function startFakeRuckus({
+  state = createRuckusState(),
+  tls,
+  host = '127.0.0.1',
+  port: wantedPort = 0,
+} = {}) {
   const sessions = new Map();
   const requests = [];
   const logins = { ok: 0, refused: 0, logouts: 0 };
@@ -139,7 +149,7 @@ export async function startFakeRuckus({ state = createRuckusState() } = {}) {
     return '';
   }
 
-  const server = http.createServer((req, res) => {
+  const handler = (req, res) => {
     const url = new URL(req.url, 'http://fake');
     const chunks = [];
     req.on('data', (chunk) => chunks.push(chunk));
@@ -208,12 +218,13 @@ export async function startFakeRuckus({ state = createRuckusState() } = {}) {
       res.writeHead(404);
       res.end();
     });
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  };
+  const server = tls ? https.createServer(tls, handler) : http.createServer(handler);
+  await new Promise((resolve) => server.listen(wantedPort, host, resolve));
   const { port } = server.address();
 
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `${tls ? 'https' : 'http'}://${host}:${port}`,
     state,
     requests,
     logins,
