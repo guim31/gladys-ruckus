@@ -59,7 +59,7 @@ auto-signé, et le contrôleur est sur votre réseau local.
 | Client Wi-Fi | Présence                | Présent jusqu'à une absence plus longue que le délai       |
 
 Un téléphone en veille profonde quitte le Wi-Fi quelques minutes : augmentez le délai de départ si
-un téléphone « part » alors qu'il est encore à la maison. Quand le contrôleur ne répond pas, personne n'est déclaré parti. Les téléphones utilisent par défaut une adresse Wi-Fi privée (MAC aléatoire) : désactivez-la pour votre réseau sur les téléphones à suivre (« Adresse Wi-Fi privée » sur iOS, « Utiliser la MAC de l'appareil » sur Android), sinon leur adresse change et le capteur de présence ne fonctionne plus.
+un téléphone « part » alors qu'il est encore à la maison. Quand le contrôleur ne répond pas, personne n'est déclaré parti. Si un téléphone utilise une adresse Wi-Fi privée qui change avec le temps (« Rotation » sur iOS, MAC aléatoire non persistante sur Android), désactivez-la pour votre réseau, sinon le capteur de présence perd le téléphone.
 
 ## Actions
 

@@ -60,8 +60,8 @@ The full documentation, in four languages, is in [`docs/`](docs/en.md) and in th
 
 - Developed without the hardware (see above).
 - Wired clients are not reported.
-- A phone with a private (random) Wi-Fi address for the home network cannot be followed: turn the
-  private address off for that network.
+- A phone whose private Wi-Fi address rotates cannot be followed: turn the rotation off for the home
+  network.
 - One controller per integration.
 
 ## Development

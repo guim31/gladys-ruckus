@@ -62,7 +62,7 @@ selbstsigniertes, und der Controller steht in deinem lokalen Netzwerk.
 
 Ein Handy im Tiefschlaf verlässt das WLAN für ein paar Minuten: Erhöhe die
 Abwesenheitsverzögerung, wenn ein Handy „geht“, obwohl es noch zu Hause ist. Wenn der Controller
-nicht antwortet, gilt niemand als abwesend. Handys nutzen standardmäßig eine private WLAN-Adresse (zufällige MAC): Schalte sie auf den Handys, die du verfolgen willst, für dein Heimnetz aus („Private WLAN-Adresse“ unter iOS, „Geräte-MAC verwenden“ unter Android), sonst ändert sich ihre Adresse und der Anwesenheitssensor funktioniert nicht mehr.
+nicht antwortet, gilt niemand als abwesend. Wenn ein Handy eine private WLAN-Adresse nutzt, die sich mit der Zeit ändert („Rotierend“ unter iOS, nicht dauerhafte zufällige MAC unter Android), schalte sie für dein Heimnetz aus, sonst verliert der Anwesenheitssensor das Handy.
 
 ## Aktionen
 

@@ -59,7 +59,7 @@ controller is on your local network.
 | Wi-Fi client | Presence               | Present until gone longer than the departure delay  |
 
 A phone in deep sleep leaves the Wi-Fi for a few minutes: raise the departure delay if a phone
-"leaves" while it is still home. When the controller does not answer, nobody is reported away. Phones use a private Wi-Fi address (random MAC) by default: turn it off for your home network on the phones to follow ("Private Wi-Fi Address" on iOS, "Use device MAC" on Android), otherwise their address changes and the presence sensor stops working.
+"leaves" while it is still home. When the controller does not answer, nobody is reported away. If a phone uses a private Wi-Fi address that changes over time ("Rotating" on iOS, non-persistent random MAC on Android), turn it off for your home network, otherwise the presence sensor loses the phone.
 
 ## Actions
 

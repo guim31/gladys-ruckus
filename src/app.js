@@ -242,7 +242,7 @@ export function createApp({
     const listed = new Set(aps.map((ap) => ap.mac));
     for (const ap of previous?.aps ?? []) {
       if (!listed.has(ap.mac) && ap.online) {
-        result.push({ ...ap, online: false });
+        result.push({ ...ap, online: false, missing: true });
         listed.add(ap.mac);
       }
     }
@@ -252,6 +252,7 @@ export function createApp({
         result.push({
           ...(before ?? { mac: parsed.key, name: device.name, model: '', ip: null }),
           online: false,
+          missing: true,
         });
         listed.add(parsed.key);
       }

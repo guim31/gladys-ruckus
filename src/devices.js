@@ -165,7 +165,8 @@ export function parseDeviceId(gladys, externalId) {
  */
 export function buildDiscoveredDevices(gladys, snapshot, config) {
   const devices = [
-    ...snapshot.aps.map((ap) => buildApDevice(gladys, ap, config)),
+    // An AP rebuilt from memory (missing from the list) keeps its published params.
+    ...snapshot.aps.filter((ap) => !ap.missing).map((ap) => buildApDevice(gladys, ap, config)),
     ...snapshot.wlans.map((wlan) => buildWlanDevice(gladys, wlan, config)),
   ];
   const clients = new Map();

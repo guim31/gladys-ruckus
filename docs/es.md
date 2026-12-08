@@ -61,7 +61,7 @@ autofirmado, y el controlador está en su red local.
 | Cliente Wi-Fi   | Presencia                | Presente hasta una ausencia más larga que el retardo                 |
 
 Un teléfono en reposo profundo deja el Wi-Fi unos minutos: aumente el retardo de salida si un
-teléfono «se va» cuando sigue en casa. Cuando el controlador no responde, nadie se considera fuera. Los teléfonos usan por defecto una dirección Wi-Fi privada (MAC aleatoria): desactívela para su red en los teléfonos que desee seguir («Dirección Wi-Fi privada» en iOS, «Usar MAC del dispositivo» en Android); si no, su dirección cambia y el sensor de presencia deja de funcionar.
+teléfono «se va» cuando sigue en casa. Cuando el controlador no responde, nadie se considera fuera. Si un teléfono usa una dirección Wi-Fi privada que cambia con el tiempo («Rotación» en iOS, MAC aleatoria no persistente en Android), desactívela para su red; si no, el sensor de presencia pierde el teléfono.
 
 ## Acciones
 
