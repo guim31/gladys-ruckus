@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE ajax-response>
+<ajax-response>
+  <response type="object" id="DEH">
+    <response>
+      <sysinfo uptime="86400" version="200.15.6.12 build 304" serial="302100000001" model="r650" />
+      <identity name="Ruckus-Unleashed" />
+    </response>
+  </response>
+</ajax-response>

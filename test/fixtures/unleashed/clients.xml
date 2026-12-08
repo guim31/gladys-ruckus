@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE ajax-response>
+<ajax-response>
+  <response type="object" id="DEH">
+    <apstamgr-stat>
+      <client mac="a4:83:e7:00:00:11" ap="24:79:2a:00:00:01" ap-name="Living room" status="1" ssid="Home" wlan="Home" wlan-id="0" ip="192.0.2.101" dvcinfo="Apple iOS" dvctype="Smartphone" model="iPhone" hostname="Alice-iPhone" rssi="48" rssi-level="excellent" auth-method="Open" first-assoc="1765186800" channel="40" radio-type="11ac" radio-band="5g" encryption="WPA2" vlan="1" />
+      <client mac="3c:28:6d:00:00:12" ap="24:79:2a:00:00:02" ap-name="Upstairs" status="1" ssid="Home" wlan="Home" wlan-id="0" ip="192.0.2.102" dvcinfo="Android" dvctype="Smartphone" model="Android" hostname="Pixel-de-Bob" rssi="35" rssi-level="good" auth-method="Open" first-assoc="1765188000" channel="100" radio-type="11ac" radio-band="5g" encryption="WPA2" vlan="1" />
+      <client mac="2a:fe:6a:00:00:13" ap="24:79:2a:00:00:01" status="1" ssid="Guests &amp; friends" wlan="Guest" wlan-id="1" ip="192.0.2.150" dvcinfo="Android" dvctype="Smartphone" model="Android" hostname="" user="Guest-33" rssi="55" rssi-level="excellent" auth-method="Web" first-assoc="1765189000" channel="11" radio-type="11ng" radio-band="2.4g" encryption="NONE" vlan="1" />
+    </apstamgr-stat>
+  </response>
+</ajax-response>
